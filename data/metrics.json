@@ -1,0 +1,35 @@
+{
+  "reference": "COLMAP",
+  "methods": {
+    "colmap": {
+      "seconds": 64.1,
+      "images_used": 24,
+      "images_total": 25,
+      "points": 1858,
+      "device": "CPU",
+      "shared_images": 24,
+      "position_difference_pct": 0.0,
+      "rotation_difference_deg": 0.0
+    },
+    "vggt": {
+      "seconds": 12.2,
+      "images_used": 25,
+      "images_total": 25,
+      "points": 100000,
+      "device": "Tesla T4",
+      "shared_images": 24,
+      "position_difference_pct": 1.07,
+      "rotation_difference_deg": 0.5
+    },
+    "hybrid": {
+      "seconds": 76.5,
+      "images_used": 25,
+      "images_total": 25,
+      "points": 1870,
+      "device": "Tesla T4 + CPU",
+      "shared_images": 24,
+      "position_difference_pct": 0.12,
+      "rotation_difference_deg": 0.06
+    }
+  }
+}
