@@ -1,0 +1,48 @@
+# Python
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Environment variables
+.env
+.env.*
+
+# External repos & datasets
+vggt/
+eth3d/
+frames*/
+/data/
+
+# Media & archives
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.zip
+*.7z
+*.tar.gz
+
+# Generated data, COLMAP databases & model weights
+*.npz
+*.db
+*.db-wal
+*.db-shm
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+
+# OS & editor files
+.DS_Store
+._*
+Thumbs.db
+.vscode/
+.idea/

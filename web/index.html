@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phone video to 3D: classical, learned, hybrid</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0 auto; max-width: 1200px; padding: 24px 16px; background: #101214; color: #e8e8e8;
+         font: 16px/1.5 system-ui, sans-serif; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  h2 { font-size: 1rem; margin: 0 0 6px; }
+  .views { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 16px; margin: 20px 0; }
+  .view { aspect-ratio: 4 / 3; background: #000; border-radius: 8px; overflow: hidden; }
+  canvas { display: block; touch-action: none; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: 6px 12px; border-bottom: 1px solid #2c3136; }
+  .note { color: #a9b1b8; font-size: .9rem; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<h1>Phone video to 3D: classical, learned and hybrid</h1>
+<p><strong>COLMAP</strong> matches features and solves for the cameras. <strong>VGGT</strong> predicts them with a transformer.
+<strong>Hybrid</strong> starts from VGGT's cameras and refines them with classical geometry.
+Drag to rotate, scroll to zoom. All views move together.</p>
+<p id="status" role="status">Loading results…</p>
+
+<div class="views" id="views"></div>
+
+<table>
+  <thead><tr id="head"><th scope="col">Measure</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+<p class="note" id="agreement"></p>
+
+<section id="bench" hidden>
+  <h2 id="benchTitle"></h2>
+  <table>
+    <thead><tr><th scope="col">Images</th><th scope="col">Method</th><th scope="col">Posed</th>
+      <th scope="col">Position error (%)</th><th scope="col">Rotation error (°)</th><th scope="col">Seconds</th></tr></thead>
+    <tbody id="benchRows"></tbody>
+  </table>
+</section>
+
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { PLYLoader } from "three/addons/loaders/PLYLoader.js";
+
+const status = document.getElementById("status");
+
+const NAMES = { colmap: "COLMAP", vggt: "VGGT", hybrid: "Hybrid" };
+
+function addRow(body, cells) {
+  const row = document.getElementById(body).insertRow();
+  for (const text of cells) row.insertCell().textContent = text ?? "–";
+}
+
+async function showBench() {
+  const res = await fetch("data/bench.json");
+  if (!res.ok) return;
+  const b = await res.json();
+  document.getElementById("benchTitle").textContent =
+    `Fewer images: ${b.scene}, scored against ${b.reference}`;
+  for (const r of b.rows) addRow("benchRows", [r.images, NAMES[r.method], r.images_used,
+    r.position_difference_pct, r.rotation_difference_deg, r.seconds]);
+  document.getElementById("bench").hidden = false;
+}
+
+async function main() {
+  showBench();
+  const res = await fetch("data/metrics.json");
+  if (!res.ok) throw new Error("no results yet: run `python recon.py compare`");
+  const m = await res.json();
+  const methods = Object.keys(NAMES).filter(n => n in m.methods);
+
+  for (const n of methods) {
+    const th = document.createElement("th");
+    th.scope = "col";
+    th.textContent = NAMES[n];
+    document.getElementById("head").append(th);
+
+    const section = document.createElement("section");
+    const title = document.createElement("h2");
+    title.textContent = NAMES[n];
+    const box = document.createElement("div");
+    box.className = "view";
+    box.id = n;
+    box.setAttribute("role", "img");
+    box.setAttribute("aria-label", `${NAMES[n]} point cloud`);
+    section.append(title, box);
+    document.getElementById("views").append(section);
+  }
+  for (const [label, key] of [["Time (seconds)", "seconds"], ["Images posed", "images_used"],
+      ["Images given", "images_total"], ["3D points", "points"],
+      ["Position difference (%)", "position_difference_pct"],
+      ["Rotation difference (°)", "rotation_difference_deg"], ["Hardware", "device"]]) {
+    addRow("rows", [label, ...methods.map(n => m.methods[n][key])]);
+  }
+  document.getElementById("agreement").textContent = `Differences are measured against ${m.reference}. ` +
+    "Position is a percentage of the camera path radius; rotation is the median angle. " +
+    (m.reference === "ground truth" ? "" : "This is agreement between methods, not error against ground truth. ") +
+    "Time depends on the hardware listed.";
+
+  const clouds = await Promise.all(methods.map(n => new PLYLoader().loadAsync(`data/${n}.ply`)));
+
+  // Frame on the first cloud's median point so a few far outliers don't shrink the scene.
+  const pos = clouds[0].attributes.position.array;
+  const median = list => list.sort((x, y) => x - y)[list.length >> 1];
+  const n = pos.length / 3;
+  const centre = [0, 1, 2].map(i => median(Array.from({ length: n }, (_, k) => pos[3 * k + i])));
+  const radius = median(Array.from({ length: n }, (_, k) =>
+    Math.hypot(pos[3 * k] - centre[0], pos[3 * k + 1] - centre[1], pos[3 * k + 2] - centre[2]))) * 2;
+
+  const camera = new THREE.PerspectiveCamera(50, 4 / 3, radius / 100, radius * 100);
+  // The clouds are saved in the first camera's frame, so that camera sat at the origin.
+  // Start there (after the same shift and y/z flip applied to the points).
+  camera.position.set(-centre[0], centre[1], centre[2]);
+
+  const views = [];
+  const render = () => views.forEach(v => v.renderer.render(v.scene, camera));
+  for (const [i, id] of methods.entries()) {
+    const geometry = clouds[i];
+    geometry.translate(-centre[0], -centre[1], -centre[2]);
+    geometry.rotateX(Math.PI); // computer-vision axes are y-down; three.js is y-up
+    const scene = new THREE.Scene();
+    scene.add(new THREE.Points(geometry,
+      // COLMAP and hybrid clouds are sparse, so their points are drawn larger to stay visible.
+      new THREE.PointsMaterial({ size: radius / (id === "vggt" ? 200 : 70), vertexColors: true })));
+    const box = document.getElementById(id);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(devicePixelRatio);
+    box.append(renderer.domElement);
+    views.push({ renderer, scene });
+    new OrbitControls(camera, renderer.domElement).addEventListener("change", render);
+    new ResizeObserver(() => { renderer.setSize(box.clientWidth, box.clientHeight); render(); }).observe(box);
+  }
+  render();
+  status.textContent = "";
+}
+
+main().catch(e => { status.textContent = `Could not show results: ${e.message}`; });
+</script>
+</body>
+</html>

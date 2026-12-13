@@ -1,0 +1,110 @@
+{
+  "scene": "ETH3D pipes",
+  "rows": [
+    {
+      "images": 14,
+      "method": "colmap",
+      "images_used": 11,
+      "seconds": 57.2,
+      "shared_images": 11,
+      "position_difference_pct": 0.57,
+      "rotation_difference_deg": 0.32
+    },
+    {
+      "images": 14,
+      "method": "vggt",
+      "images_used": 14,
+      "seconds": 6.8,
+      "shared_images": 14,
+      "position_difference_pct": 2.5,
+      "rotation_difference_deg": 0.91
+    },
+    {
+      "images": 14,
+      "method": "hybrid",
+      "images_used": 14,
+      "seconds": 63.6,
+      "shared_images": 14,
+      "position_difference_pct": 0.52,
+      "rotation_difference_deg": 0.31
+    },
+    {
+      "images": 10,
+      "method": "colmap",
+      "images_used": 5,
+      "seconds": 33.6,
+      "shared_images": 5,
+      "position_difference_pct": 9.1,
+      "rotation_difference_deg": 60.45
+    },
+    {
+      "images": 10,
+      "method": "vggt",
+      "images_used": 10,
+      "seconds": 3.3,
+      "shared_images": 10,
+      "position_difference_pct": 3.35,
+      "rotation_difference_deg": 1.31
+    },
+    {
+      "images": 10,
+      "method": "hybrid",
+      "images_used": 10,
+      "seconds": 39.2,
+      "shared_images": 10,
+      "position_difference_pct": 0.76,
+      "rotation_difference_deg": 0.98
+    },
+    {
+      "images": 7,
+      "method": "colmap",
+      "images_used": 5,
+      "seconds": 22.6,
+      "shared_images": 5,
+      "position_difference_pct": 0.75,
+      "rotation_difference_deg": 0.49
+    },
+    {
+      "images": 7,
+      "method": "vggt",
+      "images_used": 7,
+      "seconds": 2.2,
+      "shared_images": 7,
+      "position_difference_pct": 4.28,
+      "rotation_difference_deg": 2.6
+    },
+    {
+      "images": 7,
+      "method": "hybrid",
+      "images_used": 7,
+      "seconds": 24.2,
+      "shared_images": 7,
+      "position_difference_pct": 0.92,
+      "rotation_difference_deg": 0.46
+    },
+    {
+      "images": 5,
+      "method": "colmap",
+      "images_used": 0
+    },
+    {
+      "images": 5,
+      "method": "vggt",
+      "images_used": 5,
+      "seconds": 1.6,
+      "shared_images": 5,
+      "position_difference_pct": 6.14,
+      "rotation_difference_deg": 11.59
+    },
+    {
+      "images": 5,
+      "method": "hybrid",
+      "images_used": 5,
+      "seconds": 17.5,
+      "shared_images": 5,
+      "position_difference_pct": 3.95,
+      "rotation_difference_deg": 2.56
+    }
+  ],
+  "reference": "ground truth"
+}
